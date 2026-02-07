@@ -1,0 +1,350 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SocialSphere</title>
+
+<style>
+:root{
+ --bg:#f4f4f8;
+ --card:#fff;
+ --primary:linear-gradient(135deg,#667eea,#764ba2);
+ --text:#222;
+ --muted:#777;
+}
+
+body.dark{
+ --bg:#0e0f1f;
+ --card:#1b1d3a;
+ --text:#f1f1f1;
+ --muted:#aaa;
+}
+
+body{
+ margin:0;
+ font-family:'Segoe UI',sans-serif;
+ background:var(--bg);
+ color:var(--text);
+ transition:.3s;
+}
+
+/* NAVBAR */
+.navbar{
+ background:var(--primary);
+ color:white;
+ padding:16px 40px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ font-size:22px;
+}
+
+.nav-icons span{
+ cursor:pointer;
+ margin-left:15px;
+ font-size:20px;
+}
+
+/* TOAST */
+.toast{
+ position:fixed;
+ top:20px;
+ right:20px;
+ background:#333;
+ color:white;
+ padding:10px 16px;
+ border-radius:20px;
+ display:none;
+ z-index:100;
+}
+
+/* FEED */
+.container{display:flex;justify-content:center}
+.feed{width:420px;padding-top:20px}
+
+/* POST */
+.post{
+ background:var(--card);
+ border-radius:18px;
+ margin-bottom:30px;
+ box-shadow:0 10px 30px rgba(0,0,0,.15);
+ overflow:hidden;
+ animation:fade .4s;
+}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+
+.post-header{
+ display:flex;
+ justify-content:space-between;
+ padding:14px;
+}
+.user{display:flex;align-items:center}
+.avatar{
+ height:42px;width:42px;
+ border-radius:50%;
+ background:var(--primary);
+ margin-right:10px;
+}
+.username{font-weight:600}
+.time{font-size:12px;color:var(--muted)}
+
+.post-image{
+ height:230px;
+ background:linear-gradient(135deg,#89f7fe,#66a6ff);
+}
+
+.post-content{padding:14px}
+
+.actions span{
+ cursor:pointer;
+ margin-right:12px;
+ font-size:20px;
+}
+
+.comments{font-size:13px;margin-top:8px}
+.comment{margin-top:4px}
+
+.comment-box{
+ display:flex;margin-top:8px
+}
+.comment-box input{
+ flex:1;padding:6px 10px;
+ border-radius:20px;border:1px solid #ccc
+}
+.comment-box button{
+ border:none;background:var(--primary);
+ color:white;border-radius:20px;
+ padding:6px 12px;margin-left:6px;
+}
+
+/* FAB */
+.fab{
+ position:fixed;
+ bottom:25px;right:25px;
+ height:55px;width:55px;
+ border-radius:50%;
+ background:var(--primary);
+ color:white;font-size:30px;
+ display:flex;justify-content:center;align-items:center;
+ cursor:pointer;
+}
+
+/* PANELS */
+.panel{
+ position:fixed;
+ top:0;right:-100%;
+ width:320px;height:100%;
+ background:var(--card);
+ box-shadow:-10px 0 30px rgba(0,0,0,.3);
+ padding:20px;
+ transition:.4s;
+ z-index:50;
+}
+.panel.show{right:0}
+.panel h3{margin-top:0}
+
+/* CHAT */
+.chat-msg{margin:6px 0}
+.me{color:#667eea}
+
+/* FOOTER */
+.footer{text-align:center;padding:20px;color:var(--muted)}
+</style>
+</head>
+
+<body>
+
+<script>
+if(!localStorage.getItem("user")) location.href="/";
+</script>
+
+<div class="navbar">
+ SocialSphere
+ <div class="nav-icons">
+  <span onclick="toggleTheme()">🌙</span>
+  <span onclick="togglePanel('notif')">🔔</span>
+  <span onclick="togglePanel('chat')">💬</span>
+  <span onclick="togglePanel('profile')">👤</span>
+  <span onclick="logout()">🚪</span>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- FEED -->
+<div class="container">
+<div class="feed" id="feed">
+
+<div class="post">
+ <div class="post-header">
+  <div class="user">
+   <div class="avatar"></div>
+   <div>
+    <div class="username">Alice</div>
+    <div class="time">2 min ago</div>
+   </div>
+  </div>
+ </div>
+
+ <div class="post-image"></div>
+
+ <div class="post-content">
+  <div class="actions">
+   <span class="like">❤️</span>
+   <span class="comment-btn">💬</span>
+   <span class="repost">🔁</span>
+   <span class="react">🔥</span>
+  </div>
+
+  <div class="comments"></div>
+
+  <div class="comment-box">
+   <input placeholder="Write comment…">
+   <button>Post</button>
+  </div>
+ </div>
+</div>
+
+</div>
+</div>
+
+<div class="fab">＋</div>
+
+<!-- PROFILE PANEL -->
+<div class="panel" id="profile">
+ <h3>👤 Profile</h3>
+ <p><b>User:</b> <span id="pname"></span></p>
+ <p>Bio: Exploring SocialSphere 🚀</p>
+ <p>Followers: <span id="followers">120</span></p>
+ <p>Following: 85</p>
+ <button onclick="follow()">Follow</button>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div class="panel" id="notif">
+ <h3>🔔 Notifications</h3>
+ <div id="notifs"></div>
+</div>
+
+<!-- CHAT -->
+<div class="panel" id="chat">
+ <h3>💬 Chat</h3>
+ <div id="chatBox"></div>
+ <input id="chatInput" placeholder="Type message…" style="width:100%">
+</div>
+
+<div class="footer">© 2026 SocialSphere</div>
+
+<script>
+const toast=m=>{
+ let t=document.getElementById("toast");
+ t.innerText=m;t.style.display="block";
+ setTimeout(()=>t.style.display="none",2000);
+};
+
+function toggleTheme(){
+ document.body.classList.toggle("dark");
+ localStorage.setItem("theme",
+  document.body.classList.contains("dark")?"dark":"light"
+ );
+}
+
+if(localStorage.getItem("theme")==="dark")
+ document.body.classList.add("dark");
+
+function logout(){
+ localStorage.clear();
+ location.href="/";
+}
+
+function togglePanel(id){
+ document.querySelectorAll(".panel")
+ .forEach(p=>p.classList.remove("show"));
+ document.getElementById(id).classList.toggle("show");
+}
+
+document.getElementById("pname").innerText=localStorage.getItem("user");
+
+document.addEventListener("click",e=>{
+ let p=e.target.closest(".post");
+ if(!p) return;
+
+ if(e.target.classList.contains("like")){
+  toast("Liked ❤️");
+  addNotif("Someone liked your post");
+ }
+
+ if(e.target.classList.contains("repost")){
+  toast("Reposted 🔁");
+  addNotif("Your post was reposted");
+ }
+
+ if(e.target.innerText==="Post"){
+  let i=p.querySelector("input");
+  if(!i.value) return;
+  p.querySelector(".comments").innerHTML+=
+   `<div class="comment"><b>${localStorage.getItem("user")}:</b> ${i.value}</div>`;
+  addNotif("New comment on your post");
+  i.value="";
+ }
+});
+
+function addNotif(text){
+ document.getElementById("notifs").innerHTML=
+ `<div>• ${text}</div>`+
+ document.getElementById("notifs").innerHTML;
+}
+
+document.querySelector(".fab").onclick=()=>{
+ let txt=prompt("What's on your mind?");
+ if(!txt) return;
+ document.getElementById("feed").insertAdjacentHTML("afterbegin",`
+ <div class="post">
+  <div class="post-header">
+   <div class="user">
+    <div class="avatar"></div>
+    <div>
+     <div class="username">${localStorage.getItem("user")}</div>
+     <div class="time">Just now</div>
+    </div>
+   </div>
+  </div>
+  <div class="post-image"></div>
+  <div class="post-content">
+   <div class="actions">
+    <span class="like">❤️</span>
+    <span class="comment-btn">💬</span>
+    <span class="repost">🔁</span>
+    <span class="react">🔥</span>
+   </div>
+   <div class="comments"></div>
+   <div class="comment-box">
+    <input placeholder="Write comment…">
+    <button>Post</button>
+   </div>
+  </div>
+ </div>
+ `);
+ toast("Post published 🚀");
+};
+
+document.getElementById("chatInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
+  let c=document.getElementById("chatBox");
+  c.innerHTML+=`<div class="chat-msg me">${e.target.value}</div>`;
+  e.target.value="";
+ }
+});
+
+function follow(){
+ let f=document.getElementById("followers");
+ f.innerText=parseInt(f.innerText)+1;
+ addNotif("You followed Alice");
+ toast("Followed 🎉");
+}
+</script>
+
+</body>
+</html>
